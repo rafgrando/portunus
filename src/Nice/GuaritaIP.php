@@ -1,559 +1,268 @@
-<?php 
+<?php
+
+declare(strict_types=1);
 
 namespace Rafgrando\Portunus\Nice;
 
+use Rafgrando\Portunus\Exceptions\AuthenticationException;
+use Rafgrando\Portunus\Exceptions\DeviceCommandException;
+use Rafgrando\Portunus\Exceptions\InvalidArgumentException;
+use Rafgrando\Portunus\Transport\Transport;
+
+/**
+ * Nice / Linear-HCS Módulo Guarita (MG3000) over TCP.
+ *
+ * Every command opens a new connection, authenticates with the access code
+ * and closes the connection afterwards. The byte sequences written and read
+ * for each command are the same as in v1.
+ */
 class GuaritaIP
-{   
-    public $deviceIpAddress = '192.168.0.10';
-    public $deviceTcpPort = 9000;
-    public $deviceAccessCode = '';
-    public $timeout = 4;
-
-
-    private function normalizeDeviceType($deviceType): string|false {
-        // Normaliza o tipo de dispositivo para o formato aceito pelo GuaritaIP.
-        // 1 = TX; 2 = TAG Ativo; 3 = CT; 5 = Biometria; 6 = TAG Passivo; 7 = Senha
-        switch ($deviceType) {
-            case '1':
-            case '01':
-            case 'RF':
-            case 'rf':
-            case 'TX':
-            case 'tx':
-                return '01';
-            case '2':
-            case '02':
-            case 'TA':
-            case 'ta':
-                return '02';
-            case '3':
-            case '03':
-            case 'CT':
-            case 'ct':
-            case 'CTW':
-            case 'ctw':
-            case 'CTWB':
-            case 'ctwb':
-                return '03';
-            case '5':
-            case '05':
-            case 'BM':
-            case 'bm':
-            case 'BIO':
-            case 'bio':
-                return '05';
-            case '6':
-            case '06':
-            case 'TP':
-            case 'tp':
-                return '06';
-            case '7':
-            case '07':
-            case 'SN':
-            case 'sn':
-                return '07';
-            default:
-                return false;
-        }
+{
+    public function __construct(
+        private readonly Transport $transport,
+        private readonly string $accessCode = '',
+    ) {
     }
 
-
-    private function normalizeDeviceNumber($deviceNumber): string|false {
-        // Normaliza o número do dispositivo para o formato aceito pelo GuaritaIP.
-        // CAN 1 a CAN 8; valores de 0 a 7
-        switch ($deviceNumber) {
-            case '00':
-            case '01':
-            case '02':
-            case '03':
-            case '04':
-            case '05':
-            case '06':
-            case '07':
-                return str_pad(strval($deviceNumber), 2, '0', STR_PAD_LEFT);
-            default:
-                return false;
-        }
+    public function receiver(ReceiverType $type, int $canNumber): Receiver
+    {
+        return new Receiver($this, $type, $canNumber);
     }
 
+    // PC 3: read identification (display lines 2 and 3)
+    public function getIdentification(): string
+    {
+        return $this->lenientSession(function (): string {
+            $this->sendHex('000303');
 
-    private function calculateChecksum($input) {
-        // Calcula o checksum, concatena-o ao final de $input e retorna o valor.
-        
-        $dec = str_split($input, 2);
-        foreach ($dec as $k => $val) {
-            $dec[$k] = hexdec($val);
-        }
-        
-        $cs = array_sum($dec);
-
-        if ($cs > 255) {
-            $cs = dechex($cs);
-            $cs = substr($cs, -2);
-        } else {
-            $cs = dechex($cs);
-        }
-
-        return $input . str_pad($cs, 2, '0', STR_PAD_LEFT);
+            return $this->transport->readUpTo(44);
+        });
     }
 
+    // PC 12: read date and time (clock). Returns the raw response as a hex string.
+    public function getDateTime(): string
+    {
+        return $this->lenientSession(function (): string {
+            $this->sendHex('000c0c');
 
-    private function removeExtraByte($input) {
-        // Remove o byte extra 0x00 retornado por receptores Multifunção-4A com firmware 2.005y
-        
-        if (substr($input, 0, 2) == substr($input, 2, 2) && substr($input, 0, 2) == '00') {
-            return substr($input, 2);
-        } else {
-            return $input;
-        }        
+            return bin2hex($this->transport->readUpTo(10));
+        });
     }
 
-
-    private function connect() {
-        $fp = fsockopen($this->deviceIpAddress, $this->deviceTcpPort, $errno, $errstr, $this->timeout);
-        return $fp;
+    // PC 18: reboot the Guarita (applies Ethernet configuration)
+    public function reboot(): void
+    {
+        $this->lenientSession(function (): void {
+            $this->sendHex('001212');
+            $this->transport->readUpTo(2);
+        });
     }
 
-
-    // PC 3: Ler identificação (Linha 2 e 3 - Display)
-    public function getIdentification() {
-        $connection = $this->connect();
-        if (!$connection) {
-            return false;
-        } else {
-            fwrite($connection, $this->deviceAccessCode);
-            fgets($connection, 12);
-            $message = hex2bin('000303');
-            fwrite($connection, $message);
-            $response = fgets($connection, 44);
-            fclose($connection);
-            return $response;
-          }
+    // PC 24: remote RESET (the Guarita's RESET button)
+    public function pressResetButton(): void
+    {
+        $this->lenientSession(function (): void {
+            $this->sendHex('001818');
+            $this->transport->readUpTo(2);
+        });
     }
 
+    // PC 29: update receivers
+    public function updateReceivers(): void
+    {
+        $this->lenientSession(function (): void {
+            $this->sendHex('001d1d');
 
-
-    // PC 12: Ler data e hora (Relógio)
-    public function getDateTime() {
-        $connection = $this->connect();
-        if (!$connection) {
-            return false;
-        } else {
-            fwrite($connection, $this->deviceAccessCode);
-            fgets($connection, 12);
-            $message = hex2bin('000c0c');
-            fwrite($connection, $message);
-            $response = fgets($connection, 10);
-            fclose($connection);
-            return bin2hex($response);
-          }
-    }
-
-
-
-    // PC 13: Acionar saídas (Relés dos Receptores)
-    public function setDeviceOutput($deviceType, $deviceNumber, $deviceOutputNumber, $shouldGenerateEvent = 1) {
-        $deviceType = $this->normalizeDeviceType($deviceType);
-        $deviceNumber = $this->normalizeDeviceNumber($deviceNumber);
-        $deviceOutputNumber = str_pad(strval($deviceOutputNumber), 2, '0', STR_PAD_LEFT); /* 1, 2, 3 ou 4 */
-        $shouldGenerateEvent = strval($shouldGenerateEvent);
-
-        if ($deviceType === false || $deviceNumber === false) {
-            return false;
-        }
-        
-        switch ($deviceOutputNumber) {
-            case '01':
-            case '02':
-            case '03':
-            case '04':
-                break;
-            default:
-                return false;
-        }
-        
-        $shouldGenerateEvent = $shouldGenerateEvent ? '01' : '00';
-
-        $connection = $this->connect();
-        if (!$connection) {
-            return false;
-        } else {
-            fwrite($connection, $this->deviceAccessCode);
-            fgets($connection, 12);
-            $message = hex2bin($this->calculateChecksum('000d' . $deviceType . $deviceNumber . $deviceOutputNumber . $shouldGenerateEvent));
-            fwrite($connection, $message);
-            fgets($connection, 2);
-            fclose($connection);
-            return true;
-          }
-    }
-    
-    
-    
-    // PC 18: Reiniciar Guarita (Efetiva Config. Ethernet)
-    public function rebootGuaritaIP() {
-        $connection = $this->connect();
-        if (!$connection) {
-            return false;
-        } else {
-            fwrite($connection, $this->deviceAccessCode);
-            fgets($connection, 12);
-            $message = hex2bin('001212');
-            fwrite($connection, $message);
-            fgets($connection, 2);
-            fclose($connection);
-            return true;
-          }
-    }
-    
-    
-    
-    // PC 24: RESET remoto (Tecla RESET do Guarita)
-    public function pressResetButton() {
-        $connection = $this->connect();
-        if (!$connection) {
-            return false;
-        } else {
-            fwrite($connection, $this->deviceAccessCode);
-            fgets($connection, 12);
-            $message = hex2bin('001818');
-            fwrite($connection, $message);
-            fgets($connection, 2);
-            fclose($connection);
-            return true;
-          }
-    }
-    
-    
-    
-    // PC 29: Atualizar Receptores
-    public function updateReceptors() {
-        $connection = $this->connect();
-        if (!$connection) {
-            return false;
-        } else {
-            fwrite($connection, $this->deviceAccessCode);
-            fgets($connection, 12);
-            $message = hex2bin('001d1d');
-            fwrite($connection, $message);
-            if (bin2hex(fgets($connection, 5)) == '001d001d') {
-                fclose($connection);
-                return true;
-            } else {
-                fclose($connection);
-                return false;
+            if (bin2hex($this->transport->readUpTo(5)) !== '001d001d') {
+                throw new DeviceCommandException('Unexpected response to PC 29 (update receivers)');
             }
-          }
-    }
-    
-    
-    
-    // PC 39: Ativar modo remoto (RECEPTORES) - Programável
-    public function enableRemoteMode($deviceType, $deviceNumber, $duration) {
-        $deviceType = $this->normalizeDeviceType($deviceType);
-        $deviceNumber = $this->normalizeDeviceNumber($deviceNumber);
-        
-        if ($deviceType === false || $deviceNumber === false) {
-            return false;
-        }
-
-        if (is_int($duration) || ctype_digit($duration)) {
-            if ((0 <= intval($duration)) && (intval($duration) <= 255)) { /* $duration deve estar entre 0 e 255 segundos */
-                $duration = dechex($duration);
-                $duration = str_pad(strval($duration), 2, '0', STR_PAD_LEFT);
-            } else {
-                return false;
-            }
-        } else {
-            return false;
-        }
-        
-        switch ($deviceNumber) {
-            case 'TODOS':
-            case 'todos':
-            case 'ALL':
-            case 'all':
-            case 'FF':
-            case 'ff':
-                $deviceNumber = 'ff';
-                break;
-            case '00':
-            case '01':
-            case '02':
-            case '03':
-            case '04':
-            case '05':
-            case '06':
-            case '07':
-                break;
-            default:
-                return false;
-        }
-
-
-        $connection = $this->connect();
-        if (!$connection) {
-            return false;
-        } else {
-            fwrite($connection, $this->deviceAccessCode);
-            fgets($connection, 12);
-            $message = hex2bin($this->calculateChecksum('0027' . $deviceType . $deviceNumber . $duration));
-            fwrite($connection, $message);
-            fgets($connection, 2);
-            fclose($connection);
-            return true;
-          }
+        });
     }
 
-
-
-    // PC 61: Ler versão do Receptor (Firmware)
-    public function getReceptorVersion($deviceType, $deviceNumber) {
-        $deviceType = $this->normalizeDeviceType($deviceType);
-        $deviceNumber = $this->normalizeDeviceNumber($deviceNumber);
-        
-        if ($deviceType === false || $deviceNumber === false) {
-            return false;
+    /**
+     * PC 39: enable remote mode on receivers.
+     *
+     * @param ?int $canNumber CAN bus number 0-7; null targets every receiver of the type
+     * @param int  $seconds   0-255
+     */
+    public function enableRemoteMode(ReceiverType $type, ?int $canNumber, int $seconds): void
+    {
+        if ($canNumber !== null && ($canNumber < 0 || $canNumber > 7)) {
+            throw new InvalidArgumentException("Receiver CAN number must be between 0 and 7, got {$canNumber}");
         }
 
-        $connection = $this->connect();
-            
-        if (!$connection) {
-            return false;
-        } else {
-            if ($this->deviceAccessCode) {
-                fwrite($connection, $this->deviceAccessCode);
-                $auth = fgets($connection, 11);
-                if ($auth == 'Autorizado') {
-                    $message = hex2bin($this->calculateChecksum('003d' . $deviceType . $deviceNumber));
-                    fwrite($connection, $message);
-                    $res = strval(fgets($connection, 11));
-                    echo hex2bin(substr(bin2hex($this->removeExtraByte($res)), 8, 17)), PHP_EOL;
-                } else { 
-                    return false;
-                  }
-            } else {
-                $message = hex2bin($this->calculateChecksum('003d' . $deviceType . $deviceNumber));
-                fwrite($connection, $message);
-                $res = strval(fgets($connection, 11));
-                echo hex2bin(substr(bin2hex($this->removeExtraByte($res)), 8, 17)), PHP_EOL;
-            }
-          }
+        $this->assertDuration($seconds);
+
+        $can = $canNumber === null ? 'ff' : sprintf('%02d', $canNumber);
+        $frame = '0027' . $type->toHex() . $can . sprintf('%02x', $seconds);
+
+        $this->lenientSession(function () use ($frame): void {
+            $this->sendHex(GuaritaProtocol::calculateChecksum($frame));
+            $this->transport->readUpTo(2);
+        });
     }
-    
-    
-    
-    // PC 66: Ler entradas digitais - RECEPTOR
-    public function getDigitalInput($deviceType, $deviceNumber, $digitalInput = 0) {
-        $deviceType = $this->normalizeDeviceType($deviceType);
-        $deviceNumber = $this->normalizeDeviceNumber($deviceNumber);
 
-        if ($deviceType === false || $deviceNumber === false) {
-            return false;
-        }
-        
-        $connection = $this->connect();
-        if (!$connection) {
-            return false;
-        } else {
-            if ($this->deviceAccessCode) {
-                fwrite($connection, $this->deviceAccessCode);
-                $auth = fgets($connection, 11);
-                if ($auth == 'Autorizado') {
-                    $message = hex2bin($this->calculateChecksum('0042' . $deviceType . $deviceNumber));
-                    fwrite($connection, $message);
-                    $digitalInput = str_split(bin2hex(fgets($connection, 7)), 2);
-                    return $digitalInput[0] . $digitalInput[1] . $digitalInput[2] . $digitalInput[3] . $digitalInput[4] . $digitalInput[5];
-                } else { 
-                    return false;
-                  }
-            } else {
-                $message = hex2bin($this->calculateChecksum('0042' . $deviceType . $deviceNumber));
-                fwrite($connection, $message);
-                //$digitalInput = str_split(bin2hex(fgets($connection, 7)), 2);
-                $digitalInput = strval(fgets($connection, 7));
-                return $digitalInput[0] . $digitalInput[1] . $digitalInput[2] . $digitalInput[3] . $digitalInput[4] . $digitalInput[5];
-            }
-          }
+    /**
+     * PC 13 (no duration) or PC 92 (explicit duration).
+     *
+     * @internal Use GuaritaOutput::pulse().
+     */
+    public function pulseOutput(GuaritaOutput $output, ?int $seconds): void
+    {
+        $address = $output->receiver->type->toHex()
+            . sprintf('%02d', $output->receiver->canNumber)
+            . sprintf('%02d', $output->number)
+            . ($output->generateEvent ? '01' : '00');
+
+        $frame = $seconds === null
+            ? '000d' . $address
+            : '005c' . $address . sprintf('%02x', $seconds);
+
+        $this->lenientSession(function () use ($frame): void {
+            $this->sendHex(GuaritaProtocol::calculateChecksum($frame));
+            $this->transport->readUpTo(2);
+        });
     }
-    
-    
-    
-    // PC 92: Acionar saídas (Relés dos Receptores) - AVANÇADO
-    public function setDeviceOutputTimed($deviceType, $deviceNumber, $deviceOutputNumber, $duration = 1, $shouldGenerateEvent = 1) {
-        $deviceType = $this->normalizeDeviceType($deviceType);
-        $deviceNumber = $this->normalizeDeviceNumber($deviceNumber);
-        $deviceOutputNumber = str_pad(strval($deviceOutputNumber), 2, '0', STR_PAD_LEFT); /* 1, 2, 3 ou 4 */
-        $shouldGenerateEvent = strval($shouldGenerateEvent);
-        
-        if ($deviceType === false || $deviceNumber === false) {
-            return false;
-        }
 
-        if (is_int($duration) || ctype_digit($duration)) {
-            if ((0 <= intval($duration)) && (intval($duration) <= 255)) { /* duration deve estar entre 0 e 255 segundos */
-                $duration = dechex($duration);
-                $duration = str_pad(strval($duration), 2, '0', STR_PAD_LEFT);
-            } else {
-                return false;
+    /**
+     * PC 61: firmware version of a receiver.
+     *
+     * @internal Use Receiver::getFirmwareVersion().
+     */
+    public function readFirmwareVersion(Receiver $receiver): string
+    {
+        return $this->checkedSession(function () use ($receiver): string {
+            $this->sendHex(GuaritaProtocol::calculateChecksum('003d' . $this->receiverAddress($receiver)));
+            $response = $this->transport->readUpTo(11);
+
+            if ($response === '') {
+                throw new DeviceCommandException('No response to PC 61 (receiver firmware version)');
             }
-        } else {
-            return false;
-        }
-        
-        switch ($deviceOutputNumber) {
-            case '01':
-            case '02':
-            case '03':
-            case '04':
-                break;
-            default:
-                return false;
-        }
-        
-        $shouldGenerateEvent = $shouldGenerateEvent ? '01' : '00';
-        
 
-        $connection = $this->connect();
-        if (!$connection) {
-            return false;
-        } else {
-            fwrite($connection, $this->deviceAccessCode);
-            fgets($connection, 12);
-            $message = hex2bin($this->calculateChecksum('005c' . $deviceType . $deviceNumber . $deviceOutputNumber . $shouldGenerateEvent . $duration));
-            fwrite($connection, $message);
-            fgets($connection, 2);
-            fclose($connection);
-            return true;
-          }
+            $hex = substr(bin2hex(GuaritaProtocol::removeExtraByte($response)), 8, 17);
+            $version = strlen($hex) % 2 === 0 ? hex2bin($hex) : false;
+
+            if ($version === false) {
+                throw new DeviceCommandException('Malformed response to PC 61 (receiver firmware version)');
+            }
+
+            return $version;
+        });
     }
-    
-    
-    
-    // PC 93: Ler entradas digitais (Avançado) - RECEPTOR
-    public function getDigitalInputAdvanced($deviceType, $deviceNumber, $reader = 0, $digitalInput = 0) {
-        //   Se especificados "$reader" e "$digitalInput", retorna 0 (desligado) ou 1 (ligado).
-        //   Caso não sejam especificados "$reader" e "$digitalInput", retorna uma string representando um
-        // número binário de 16 posições, sendo 4 posições para cada leitor (reader), da esquerda para direta, do maior
-        // para o menor (ex: 0000 -> ED4, ED3, ED2, ED1).
-    
-        $deviceType = $this->normalizeDeviceType($deviceType);
-        $deviceNumber = $this->normalizeDeviceNumber($deviceNumber);
 
-        if ($deviceType === false || $deviceNumber === false) {
-            return false;
-        }
-        
-        switch ($digitalInput) {
-            case 'e1':
-            case 'E1':
-                switch ($reader) {
-                    case 1:
-                        $ed = 0;
-                        break;
-                    case 2:
-                        $ed = 4;
-                        break;
-                    case 3:
-                        $ed = 8;
-                        break;
-                    case 4:
-                        $ed = 12;
-                        break;
-                }
-                break;
-            case 'e2':
-            case 'E2':
-                switch ($reader) {
-                    case 1:
-                        $ed = 1;
-                        break;
-                    case 2:
-                        $ed = 5;
-                        break;
-                    case 3:
-                        $ed = 9;
-                        break;
-                    case 4:
-                        $ed = 13;
-                        break;
-                }
-                break;
-            case 'e3':
-            case 'E3':
-                switch ($reader) {
-                    case 1:
-                        $ed = 2;
-                        break;
-                    case 2:
-                        $ed = 6;
-                        break;
-                    case 3:
-                        $ed = 10;
-                        break;
-                    case 4:
-                        $ed = 14;
-                        break;
-                }
-                break;
-            case 'e4':
-            case 'E4':
-                switch ($reader) {
-                    case 1:
-                        $ed = 3;
-                        break;
-                    case 2:
-                        $ed = 7;
-                        break;
-                    case 3:
-                        $ed = 11;
-                        break;
-                    case 4:
-                        $ed = 15;
-                        break;
-                }
-                break;
-            default:
-                $digitalInput = 0;
-        }
-        
-        $connection = $this->connect();
-        if (!$connection) {
-            return false;
-        } else {
-            if ($this->deviceAccessCode) {
-                fwrite($connection, $this->deviceAccessCode);
-                $auth = fgets($connection, 11);
-                if ($auth == 'Autorizado') {
-                    $message = hex2bin($this->calculateChecksum('005d' . $deviceType . $deviceNumber));
-                    fwrite($connection, $message);
-                    $digitalInput = strval(fgets($connection, 8));
-                    $digitalInput = substr($this->removeExtraByte(bin2hex($digitalInput)), 8, 4);
-                    $digitalInput = strval(base_convert($digitalInput, 16, 2));
-                    $digitalInput = str_pad($digitalInput, 16, '0', STR_PAD_LEFT);
-                    if (!$digitalInput) {
-                        return $digitalInput;
-                    } else {
-                        $digitalInput = array_reverse(str_split($digitalInput, 1));
-                        return $digitalInput[$ed];
-                    }
-                } else { 
-                    return false;
-                  }
-            } else {
-                $message = hex2bin($this->calculateChecksum('005d' . $deviceType . $deviceNumber));
-                fwrite($connection, $message);
-                $digitalInput = strval(fgets($connection, 8));
-                $digitalInput = substr($this->removeExtraByte(bin2hex($digitalInput)), 8, 4);
-                $digitalInput = strval(base_convert($digitalInput, 16, 2));
-                $digitalInput = str_pad($digitalInput, 16, '0', STR_PAD_LEFT);
-                if (!$digitalInput) {
-                    return $digitalInput;
-                } else {
-                    $digitalInput = array_reverse(str_split($digitalInput, 1));
-                    return $digitalInput[$ed];
-                }
+    /**
+     * PC 66: raw digital inputs of a receiver, as a hex string.
+     *
+     * @internal Use Receiver::getDigitalInput().
+     */
+    public function readDigitalInputRaw(Receiver $receiver): string
+    {
+        return $this->checkedSession(function () use ($receiver): string {
+            $this->sendHex(GuaritaProtocol::calculateChecksum('0042' . $this->receiverAddress($receiver)));
+            $response = $this->transport->readUpTo(7);
+
+            if (strlen($response) < 6) {
+                throw new DeviceCommandException('Incomplete response to PC 66 (digital inputs)');
             }
-          }
+
+            return bin2hex(substr($response, 0, 6));
+        });
+    }
+
+    /**
+     * PC 93: digital inputs of all readers of a receiver. Bit 0 is E1 of
+     * reader 1, bit 4 is E1 of reader 2, and so on.
+     *
+     * @internal Use GuaritaInput::isActive().
+     */
+    public function readInputBitmask(Receiver $receiver): int
+    {
+        return $this->checkedSession(function () use ($receiver): int {
+            $this->sendHex(GuaritaProtocol::calculateChecksum('005d' . $this->receiverAddress($receiver)));
+            $response = $this->transport->readUpTo(8);
+
+            if ($response === '') {
+                throw new DeviceCommandException('No response to PC 93 (digital inputs)');
+            }
+
+            $hex = GuaritaProtocol::removeExtraByte(bin2hex($response));
+
+            if (strlen($hex) < 12) {
+                throw new DeviceCommandException('Incomplete response to PC 93 (digital inputs)');
+            }
+
+            return (int) hexdec(substr($hex, 8, 4));
+        });
+    }
+
+    private function receiverAddress(Receiver $receiver): string
+    {
+        return $receiver->type->toHex() . sprintf('%02d', $receiver->canNumber);
+    }
+
+    private function assertDuration(int $seconds): void
+    {
+        if ($seconds < 0 || $seconds > 255) {
+            throw new InvalidArgumentException("Duration must be between 0 and 255 seconds, got {$seconds}");
+        }
+    }
+
+    private function sendHex(string $hex): void
+    {
+        $this->transport->write((string) hex2bin($hex));
+    }
+
+    /**
+     * Session that always writes the access code and reads up to 11 bytes of
+     * the reply (fgets length 12), as v1 did for PC 3, 12, 13, 18, 24, 29, 39, 92.
+     *
+     * @template T
+     * @param callable(): T $command
+     * @return T
+     */
+    private function lenientSession(callable $command): mixed
+    {
+        $this->transport->connect();
+
+        try {
+            $this->transport->write($this->accessCode);
+            $this->assertAuthorized($this->transport->readUpTo(12));
+
+            return $command();
+        } finally {
+            $this->transport->close();
+        }
+    }
+
+    /**
+     * Session that only authenticates when an access code is configured and
+     * reads up to 10 bytes of the reply (fgets length 11), as v1 did for
+     * PC 61, 66 and 93.
+     *
+     * @template T
+     * @param callable(): T $command
+     * @return T
+     */
+    private function checkedSession(callable $command): mixed
+    {
+        $this->transport->connect();
+
+        try {
+            if ($this->accessCode !== '') {
+                $this->transport->write($this->accessCode);
+                $this->assertAuthorized($this->transport->readUpTo(11));
+            }
+
+            return $command();
+        } finally {
+            $this->transport->close();
+        }
+    }
+
+    private function assertAuthorized(string $response): void
+    {
+        if ($this->accessCode !== '' && !str_starts_with($response, 'Autorizado')) {
+            throw new AuthenticationException('Access code rejected by the device');
+        }
     }
 }
