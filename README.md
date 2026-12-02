@@ -17,18 +17,131 @@
 
 ## Features
 
-* **TCP/IP Native Socket Connection:** Lightweight, fast, and robust socket-level communication with the MG3000 and Comm5 MA.
-* **Command & Frame Parsing:** Built-in abstraction for raw byte frames, saving you from dealing with low-level buffer manipulation manually.
-* **PSR-4 Compliant:** Clean, modern, and fully compatible with Composer-based workflows.
+* **Common contracts:** `Relay`, `SwitchableRelay` and `DigitalInput` let application code ignore the manufacturer.
+* **TCP/IP native sockets** behind a `Transport` interface, so drivers can be tested with a fake.
+* **Typed errors:** every failure is an exception implementing `PortunusExceptionInterface`. No method returns `false` to signal an error.
+* **PSR-4, PHP 8.1+, no runtime dependencies.**
 
 ---
 
 ## Installation
 
-Install the package via [Composer](https://getcomposer.org/):
-
 ```bash
 composer require rafgrando/portunus
+```
+
+Upgrading from v1? See [UPGRADE.md](UPGRADE.md).
+
+## Usage
+
+### Nice / Linear-HCS Guarita (MG3000)
+
+```php
+use Rafgrando\Portunus\Nice\GuaritaIP;
+use Rafgrando\Portunus\Nice\ReceiverType;
+use Rafgrando\Portunus\Transport\TcpTransport;
+
+$guarita = new GuaritaIP(new TcpTransport('192.168.0.10', 9000), accessCode: '');
+
+$gate = $guarita->receiver(ReceiverType::CT, 2)->output(1); // Relay
+$gate->pulse();   // PC 13: time configured on the device
+$gate->pulse(5);  // PC 92: 5 seconds (0-255)
+
+$sensor = $guarita->receiver(ReceiverType::CT, 2)->input(reader: 1, input: 1); // DigitalInput
+$sensor->isActive();
+```
+
+Receivers are addressed by type and CAN bus number (0-7). Outputs are 1-4, readers 1-4 and inputs 1-4.
+Out-of-range values throw `InvalidArgumentException`. The Guarita only supports pulses: it cannot turn an output off or read its state.
+
+### Comm5 MA modules
+
+```php
+use Rafgrando\Portunus\Comm5\MaModule;
+use Rafgrando\Portunus\Transport\TcpTransport;
+
+$module = new MaModule(new TcpTransport('192.168.0.103', 5000), defaultPulseSeconds: 1);
+
+$light = $module->output(3); // SwitchableRelay
+$light->turnOn();
+$light->isOn();
+$light->turnOff();
+$light->pulse(2);            // SET 3, wait 2 s, RESET 3
+
+$module->input(4)->isActive(); // QUERY, bit 4
+```
+
+> **`pulse()` blocks.** Comm5 modules have no native pulse command. The driver sends `SET`, sleeps
+> for the requested time with `usleep()`, then sends `RESET`, all on one connection. Your script is
+> blocked for the whole duration. `RESET` is always attempted once `SET` was sent.
+
+### Manufacturer-independent code
+
+```php
+use Rafgrando\Portunus\Contracts\Relay;
+
+function openGate(Relay $relay): void
+{
+    $relay->pulse(3);
+}
+
+openGate($guarita->receiver(ReceiverType::CT, 2)->output(1));
+openGate($module->output(3));
+```
+
+### Error handling
+
+```php
+use Rafgrando\Portunus\Exceptions\PortunusExceptionInterface;
+
+try {
+    $gate->pulse();
+} catch (PortunusExceptionInterface $e) {
+    // DeviceConnectionException, DeviceCommandException (InvalidPinException),
+    // AuthenticationException or InvalidArgumentException
+}
+```
+
+## Supported commands
+
+### Guarita
+
+| Method | Protocol command |
+|---|---|
+| `GuaritaIP::getIdentification()` | PC 3 |
+| `GuaritaIP::getDateTime()` | PC 12 |
+| `GuaritaOutput::pulse()` | PC 13 (no duration) / PC 92 (with duration) |
+| `GuaritaIP::reboot()` | PC 18 |
+| `GuaritaIP::pressResetButton()` | PC 24 |
+| `GuaritaIP::updateReceivers()` | PC 29 |
+| `GuaritaIP::enableRemoteMode()` | PC 39 |
+| `Receiver::getFirmwareVersion()` | PC 61 |
+| `Receiver::getDigitalInput()` | PC 66 (raw) |
+| `GuaritaInput::isActive()` | PC 93 |
+
+See [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) for protocol details that are unverified.
+
+### Comm5 MA
+
+| Method | Protocol command |
+|---|---|
+| `MaOutput::turnOn()` / `turnOff()` | `SET n` / `RESET n` |
+| `MaOutput::isOn()`, `MaModule::getOutputStates()` | `OUTPUTS` |
+| `MaModule::setOutputStates()` | `OUT hhhh` |
+| `MaInput::isActive()`, `MaModule::getInputStates()` | `QUERY` |
+| `MaOutput::pulse()` | `SET`, wait, `RESET` (blocking) |
+| `MaModule::ping()` | `PING` |
+| `MaModule::getHostname()` / `getMacAddress()` / `getFirmwareVersion()` | `HOSTNAME` / `MACADDRESS` / `FWVERSION` |
+| `MaModule::getInputCount()` / `getOutputCount()` | `INPUTCOUNT` / `OUTPUTCOUNT` |
+| `MaModule::getPulseCount()` | `COUNTER n` (resets the counter) |
+
+`NOTIFY`, `WAIT` and `NOTIFYFILTER` are not supported.
+
+## Testing
+
+```bash
+composer install
+composer test
 ```
 
 ## Contributing

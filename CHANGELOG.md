@@ -1,0 +1,22 @@
+# Changelog
+
+## [2.0.0] - 
+
+### Breaking changes
+- Common contracts `Relay`, `SwitchableRelay` and `DigitalInput`.
+- Drivers receive a `Transport` (`TcpTransport` provided) instead of host/port/timeout properties.
+- `GuaritaIP` is addressed through `receiver()`, `Receiver::output()` and `Receiver::input()`; type aliases replaced by the `ReceiverType` enum.
+- Errors are exceptions instead of `false`; added `PortunusExceptionInterface`, `AuthenticationException` and `InvalidArgumentException`.
+- `Comm5\ModuloAcionamento` renamed to `Comm5\MaModule`; `OutputState` removed.
+- Renamed `rebootGuaritaIP()` to `reboot()`, `updateReceptors()` to `updateReceivers()` and `getReceptorVersion()` to `getFirmwareVersion()`.
+
+### Added
+- Comm5: `pulse()` (blocking SET, wait, RESET), `isOn()`, inputs, `OUT`, `OUTPUTS`, `QUERY`, `PING`, `HOSTNAME`, `MACADDRESS`, `INPUTCOUNT`, `OUTPUTCOUNT`, `FWVERSION` and `COUNTER`.
+- PHPUnit suite and `FakeTransport`.
+- `UPGRADE.md` and `docs/KNOWN_ISSUES.md`.
+
+### Fixed
+- Comm5: success codes are now `200`, `210`, `211`, `220` (`400` removed).
+- Guarita: `enableRemoteMode()` can now target all receivers.
+- Guarita: `getFirmwareVersion()` returns the version instead of echoing it.
+- Guarita: digital input reads no longer use an undefined variable when no input is given.
