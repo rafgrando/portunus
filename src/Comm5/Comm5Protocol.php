@@ -1,4 +1,6 @@
-<?php 
+<?php
+
+declare(strict_types=1);
 
 namespace Rafgrando\Portunus\Comm5;
 
@@ -7,7 +9,7 @@ use Rafgrando\Portunus\Exceptions\DeviceCommandException;
 
 final class Comm5Protocol
 {
-    private const SUCCESS_CODES = ['200', '210', '220', '400'];
+    private const SUCCESS_CODES = ['200', '210', '211', '220'];
 
     public function parseResponse(string $rawResponse): DeviceResponse
     {
