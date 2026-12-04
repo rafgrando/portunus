@@ -94,14 +94,14 @@ final class MaModuleTest extends TestCase
     public function testInformationCommands(): void
     {
         $this->transport->queue(self::GREETING . "210 8\r\n");
-        self::assertSame(8, $this->module->getInputCount());
+        self::assertSame(8, (new MaModule($this->transport, detectSupportedCommands: false))->getInputCount());
 
         $transport = (new FakeTransport())->queue(self::GREETING . "220 00FF\r\n");
-        self::assertSame(255, (new MaModule($transport))->getPulseCount(2));
+        self::assertSame(255, (new MaModule($transport, detectSupportedCommands: false))->getPulseCount(2));
         self::assertSame(["COUNTER 2\r\n"], $transport->written);
 
         $transport = (new FakeTransport())->queue(self::GREETING . "210 modulo-1\r\n");
-        self::assertSame('modulo-1', (new MaModule($transport))->getHostname());
+        self::assertSame('modulo-1', (new MaModule($transport, detectSupportedCommands: false))->getHostname());
     }
 
     public function testPulseSendsSetThenReset(): void
@@ -194,7 +194,7 @@ final class MaModuleTest extends TestCase
         $this->transport->queue(self::GREETING);
 
         $this->expectException(DeviceCommandException::class);
-        $this->module->getOutputCount();
+        (new MaModule($this->transport, detectSupportedCommands: false))->getOutputCount();
     }
 
     public function testWaitsAfterClosingSoTheNextConnectionIsServed(): void

@@ -9,6 +9,7 @@ use Rafgrando\Portunus\Exceptions\DeviceCommandException;
 use Rafgrando\Portunus\Exceptions\InvalidArgumentException;
 use Rafgrando\Portunus\Exceptions\InvalidPinException;
 use Rafgrando\Portunus\Exceptions\PortunusExceptionInterface;
+use Rafgrando\Portunus\Exceptions\UnsupportedCommandException;
 use Rafgrando\Portunus\Transport\Transport;
 
 /**
@@ -23,17 +24,29 @@ use Rafgrando\Portunus\Transport\Transport;
  */
 class MaModule
 {
+    private const HELP_CODE = '400';
+
+    private const HELP_TERMINATOR = '.';
+
+    /** Guards against reading forever if the help terminator never shows up. */
+    private const HELP_MAX_LINES = 100;
+
     private readonly Comm5Protocol $protocol;
 
+    /** @var list<string>|null cached result of help */
+    private ?array $supportedCommands = null;
+
     /**
-     * @param int $defaultPulseSeconds duration used by pulse() when none is given
-     * @param int $reconnectDelayMs    pause after closing a connection, so the next one is served
+     * @param int  $defaultPulseSeconds     duration used by pulse() when none is given
+     * @param int  $reconnectDelayMs        pause after closing a connection, so the next one is served
+     * @param bool $detectSupportedCommands ask help before sending a firmware-dependent command
      */
     public function __construct(
         private readonly Transport $transport,
         private readonly int $defaultPulseSeconds = 1,
         ?Comm5Protocol $protocol = null,
         private readonly int $reconnectDelayMs = 20,
+        private readonly bool $detectSupportedCommands = true,
     ) {
         if ($defaultPulseSeconds < 0) {
             throw new InvalidArgumentException('Default pulse duration cannot be negative');
@@ -56,6 +69,26 @@ class MaModule
         return new MaInput($this, $number);
     }
 
+    /**
+     * Command names listed by the module's help, upper case. help is sent at
+     * most once per instance, on first need.
+     *
+     * @return list<string>
+     */
+    public function supportedCommands(): array
+    {
+        return $this->supportedCommands ??= $this->session(function (): array {
+            $this->transport->write("help\r\n");
+
+            return $this->readHelp();
+        });
+    }
+
+    public function supportsCommand(string $command): bool
+    {
+        return in_array(strtoupper($command), $this->supportedCommands(), true);
+    }
+
     public function ping(): void
     {
         $this->singleCommand('PING');
@@ -63,27 +96,27 @@ class MaModule
 
     public function getHostname(): string
     {
-        return $this->singleCommand('HOSTNAME')->message;
+        return $this->optionalCommand('HOSTNAME')->message;
     }
 
     public function getMacAddress(): string
     {
-        return $this->singleCommand('MACADDRESS')->message;
+        return $this->optionalCommand('MACADDRESS')->message;
     }
 
     public function getInputCount(): int
     {
-        return $this->parseInt($this->singleCommand('INPUTCOUNT'));
+        return $this->parseInt($this->optionalCommand('INPUTCOUNT'));
     }
 
     public function getOutputCount(): int
     {
-        return $this->parseInt($this->singleCommand('OUTPUTCOUNT'));
+        return $this->parseInt($this->optionalCommand('OUTPUTCOUNT'));
     }
 
     public function getFirmwareVersion(): string
     {
-        return $this->singleCommand('FWVERSION')->message;
+        return $this->optionalCommand('FWVERSION')->message;
     }
 
     /** COUNTER: pulses counted on the input. The device resets the counter after reading. */
@@ -91,7 +124,7 @@ class MaModule
     {
         $this->assertChannel($input, 'Input');
 
-        return $this->parseHex($this->singleCommand("COUNTER {$input}"));
+        return $this->parseHex($this->optionalCommand('COUNTER', (string) $input));
     }
 
     /** OUTPUTS: bitmask of output states; bit 0 is output 1. */
@@ -182,6 +215,50 @@ class MaModule
 
             return $this->expectSuccess($this->transport->readLine(), $command, $outputNumber);
         });
+    }
+
+    /**
+     * Runs a command that only some firmware versions implement. Without the
+     * check, an unsupported command gets no reply and fails after the timeout.
+     */
+    private function optionalCommand(string $name, ?string $argument = null): DeviceResponse
+    {
+        if ($this->detectSupportedCommands && !$this->supportsCommand($name)) {
+            throw new UnsupportedCommandException($name);
+        }
+
+        return $this->singleCommand($argument === null ? $name : "{$name} {$argument}");
+    }
+
+    /**
+     * Reads the multi-line help reply: a 400 header, one "name[ #]<TAB>description"
+     * line per command and a line holding only ".".
+     *
+     * @return list<string>
+     */
+    private function readHelp(): array
+    {
+        $header = $this->protocol->parseResponse($this->transport->readLine());
+
+        if ($header->code !== self::HELP_CODE) {
+            throw new DeviceCommandException("Unexpected reply to help: {$header->code} {$header->message}");
+        }
+
+        $commands = [];
+
+        for ($i = 0; $i < self::HELP_MAX_LINES; $i++) {
+            $line = trim($this->transport->readLine());
+
+            if ($line === self::HELP_TERMINATOR) {
+                return $commands;
+            }
+
+            if ($line !== '') {
+                $commands[] = strtoupper((string) strtok($line, " \t"));
+            }
+        }
+
+        throw new DeviceCommandException('The help reply has no terminator');
     }
 
     /**
