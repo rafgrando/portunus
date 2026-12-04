@@ -137,6 +137,28 @@ See [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) for protocol details that are u
 
 `NOTIFY`, `WAIT` and `NOTIFYFILTER` are not supported.
 
+## Debugging: recording traffic
+
+`RecordingTransport` wraps any transport and appends every operation to a JSON Lines file:
+
+```php
+use Rafgrando\Portunus\Comm5\MaModule;
+use Rafgrando\Portunus\Transport\RecordingTransport;
+use Rafgrando\Portunus\Transport\TcpTransport;
+
+$transport = new RecordingTransport(new TcpTransport('192.168.0.103', 5000), '/tmp/module.jsonl');
+(new MaModule($transport))->ping();
+```
+
+```json
+{"t":0.012,"op":"write","hex":"50494e470d0a","text":"PING\\r\\n"}
+```
+
+`t` is the number of seconds since `connect`; `op` is `connect`, `write`, `read` or `close`;
+`requested` appears on fixed-length reads and `error` on failed or empty ones.
+
+> Everything is logged as sent, **including Guarita access codes**. Review a recording before sharing it.
+
 ## Testing
 
 ```bash
