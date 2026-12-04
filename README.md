@@ -146,6 +146,62 @@ See [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) for protocol details that are u
 * Firmware differs between models and versions. See below and
   [docs/HARDWARE_FINDINGS.md](docs/HARDWARE_FINDINGS.md).
 
+### Connection modes
+
+**Default: one connection per command.** Nothing to manage, and the module is free between
+commands. Each command costs a connection, the greeting and the reconnect pause (about 29 ms on
+the tested unit).
+
+**Scoped session**, for several commands in a row:
+
+```php
+$active = $module->session(function () use ($module): bool {
+    $module->output(1)->turnOn();
+    $module->output(2)->turnOff();
+
+    return $module->input(8)->isActive();
+});
+```
+
+One connection and greeting, closed when the callback returns or throws. Nested sessions share
+it. There is no retry: if a command leaves the connection in an unknown state (no reply, cut-off
+or unexpected reply), it is dropped and later commands in that session throw
+`DeviceConnectionException`.
+
+**Manual connection**, for long-running processes:
+
+```php
+$module->open();
+
+try {
+    while ($running) {
+        $module->input(8)->isActive();
+        sleep(10);
+    }
+} finally {
+    $module->close();
+}
+```
+
+* **There is no automatic ping.** PHP has no timer without an event loop: call `ping()`
+  periodically if you want to detect a dropped link. See also the **TCP Recv timeout** option in
+  the module's web interface: with `0` the module never closes the connection; the manual suggests
+  30000 ms for clients that poll every 28 s.
+* `SET`, `RESET`, `OUT`, `OUTPUTS`, `QUERY`, `PING`, `help` and the identification and count
+  commands are repeated **once**, on a new connection, after a connection failure or a timeout with
+  no reply. If the second attempt fails, the exception propagates and `isOpen()` becomes `false`.
+  A failing call can therefore take two timeouts.
+* `COUNTER` is never repeated, because reading resets the counter.
+* `pulse()` is never repeated. If the connection fails during a pulse, the driver reconnects, tries
+  `RESET` and throws the original exception. The relay can stay on if the module cannot be reached.
+* Any other unexpected reply drops the socket without a retry; the next command reconnects.
+  `isOpen()` stays `true`.
+
+> **Trade-off:** the module accepts **one client at a time** on port 5000 (see
+> [docs/HARDWARE_FINDINGS.md](docs/HARDWARE_FINDINGS.md)). While a persistent connection is open,
+> no other process can reach the module. Use `session()` in web requests, and `open()`/`close()`
+> only when a single process owns the module.
+
 ### Firmware-dependent commands
 
 Identification and channel count commands, and `COUNTER`, depend on the firmware: the 2017

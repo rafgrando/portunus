@@ -79,6 +79,19 @@ The counts come from manual probe scripts; `probes/back-to-back.jsonl` records t
 While one client is connected, a second connection is refused (`ECONNREFUSED`, after about 1 s).
 The first session is unaffected (`probes/concurrent-client-*.jsonl`).
 
+### Persistent connections
+
+20 consecutive `ping()` calls, three runs of the hardware suite:
+
+| Mode | Total | Per command |
+|---|---|---|
+| One connection each (default, includes the 20 ms pause) | 578-579 ms | about 29 ms |
+| One `session()` (includes connect, greeting and one final pause) | 109-110 ms | about 5.5 ms |
+
+The multi-line `help` reply is consumed completely on a reused connection, loopback works over
+`open()`, and a second TCP connection is refused while the first is open. Recovery after a dropped
+link is covered only by unit tests; it was not provoked on the hardware.
+
 ## First run
 
 In `before-fix/`, 12 of 13 tests failed with read timeouts. Two causes: no pause before
@@ -100,7 +113,7 @@ Reply codes and formats of `SET`, `RESET`, `OUT`, `OUTPUTS`, `QUERY`, `PING` and
 * `COUNTER` (code `220`), `getPulseCount()` and the five identification/count methods are
   unverified on hardware.
 * The automated `410` test is skipped on this unit; `410` was confirmed with the manual probe only.
-* The driver does not retry or lock. Concurrent processes can be refused, including for the whole
+* Only `open()` mode retries, and the driver never locks. Concurrent processes can be refused, including for the whole
   duration of a `pulse()`. Two processes can also still reconnect within the critical window.
 * The 20 ms pause was measured on one unit and one network.
 * Only `MaModule` applies the pause; code using `TcpTransport` directly must do it itself.

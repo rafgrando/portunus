@@ -17,6 +17,8 @@ that is not listed in `PORTUNUS_COMM5_TEST_OUTPUTS`.** List only outputs that ar
   `410 Bad pin`. It runs even without `PORTUNUS_COMM5_TEST_OUTPUTS`, but only if the module
   implements `OUTPUTCOUNT`.
 
+Persistent-connection tests print the time of 20 commands with and without `session()`.
+
 ## Firmware differences
 
 Tests for commands that the module's `help` does not list (`supportsCommand()`) are skipped. On the tested
