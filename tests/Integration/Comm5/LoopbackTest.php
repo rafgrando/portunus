@@ -48,6 +48,28 @@ final class LoopbackTest extends OutputChangingTestCase
         }
     }
 
+    public function testInputFollowsOutputOnAnOpenConnection(): void
+    {
+        $this->module->open();
+
+        try {
+            foreach ($this->pairs as [$output, $input]) {
+                $this->module->output($output)->turnOff();
+                $this->awaitInput($input, false);
+
+                $this->module->output($output)->turnOn();
+                $this->awaitInput($input, true);
+
+                $this->module->output($output)->pulse(0); // ends switched off
+                $this->awaitInput($input, false);
+            }
+
+            self::assertTrue($this->module->isOpen());
+        } finally {
+            $this->module->close();
+        }
+    }
+
     public function testPulseCounter(): void
     {
         $this->requireCommand('COUNTER');
