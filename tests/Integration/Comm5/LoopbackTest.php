@@ -50,6 +50,8 @@ final class LoopbackTest extends OutputChangingTestCase
 
     public function testPulseCounter(): void
     {
+        $this->requireCommand('COUNTER');
+
         foreach ($this->pairs as [$output, $input]) {
             $relay = $this->module->output($output);
             $relay->turnOff();

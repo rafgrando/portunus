@@ -14,7 +14,16 @@ that is not listed in `PORTUNUS_COMM5_TEST_OUTPUTS`.** List only outputs that ar
 - `OUT` (`setOutputStates()`) writes all outputs at once. The test copies the current bits of
   unlisted outputs. Do not let another client change outputs while the suite runs.
 - One test sends `SET` to an output number one above the module's output count, expecting
-  `410 Bad pin`. It runs even without `PORTUNUS_COMM5_TEST_OUTPUTS`.
+  `410 Bad pin`. It runs even without `PORTUNUS_COMM5_TEST_OUTPUTS`, but only if the module
+  implements `OUTPUTCOUNT`.
+
+## Firmware differences
+
+Tests for commands that the module's `help` does not list are skipped. On the tested
+MA-5100-2 these are the identification commands, the channel counts and `COUNTER`, so the
+`410 Bad pin` test (which needs `OUTPUTCOUNT` to pick a nonexistent output safely) is skipped too.
+
+The module serves one TCP client at a time: stop other clients before running the suite.
 
 ## Running
 

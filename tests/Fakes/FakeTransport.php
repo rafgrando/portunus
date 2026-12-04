@@ -65,7 +65,7 @@ final class FakeTransport implements Transport
     public function readLine(): string
     {
         if ($this->buffer === '') {
-            throw new DeviceCommandException('No response received from device');
+            throw new DeviceCommandException('Timed out waiting for device response');
         }
 
         $newline = strpos($this->buffer, "\n");

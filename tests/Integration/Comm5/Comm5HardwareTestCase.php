@@ -44,6 +44,46 @@ abstract class Comm5HardwareTestCase extends TestCase
         $this->module = new MaModule($transport);
     }
 
+    protected function supports(string $command): bool
+    {
+        return in_array($command, $this->listedCommands(), true);
+    }
+
+    /** Skips the test when the module's firmware does not advertise the command. */
+    protected function requireCommand(string $command): void
+    {
+        if (!$this->supports($command)) {
+            self::markTestSkipped("The module's help does not list {$command}");
+        }
+    }
+
+    /**
+     * Command names from the module's help, upper case. Unsupported commands get
+     * no reply at all, so help is the only cheap way to detect support.
+     *
+     * @return list<string>
+     */
+    private function listedCommands(): array
+    {
+        $commands = [];
+        $this->transport->connect();
+
+        try {
+            $this->transport->readLine(); // greeting
+            $this->transport->write("help\r\n");
+            self::assertStringStartsWith('400', $this->transport->readLine());
+
+            while (($line = trim($this->transport->readLine())) !== '.') {
+                $commands[] = strtoupper((string) strtok($line, " \t"));
+            }
+        } finally {
+            $this->transport->close();
+            usleep(20_000); // same pause MaModule applies between sessions
+        }
+
+        return $commands;
+    }
+
     protected static function env(string $name): string
     {
         return trim((string) getenv($name));

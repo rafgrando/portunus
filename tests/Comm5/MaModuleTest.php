@@ -13,7 +13,7 @@ use Rafgrando\Portunus\Tests\Fakes\FakeTransport;
 
 final class MaModuleTest extends TestCase
 {
-    private const GREETING = "200 Bem vindo ao modulo io. Digite help para obter ajuda\r\n";
+    private const GREETING = "200 Bem vindo ao modulo io. Digite help para obter ajuda.\r\n";
 
     private FakeTransport $transport;
 
@@ -177,6 +177,24 @@ final class MaModuleTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
         $this->module->output(0);
+    }
+
+    /** Replies recorded from an MA-5100-2 (tests/fixtures/recordings/comm5). */
+    public function testRecordedIdleStatesAreParsed(): void
+    {
+        $this->transport->queue(self::GREETING . "211 0000\r\n" . self::GREETING . "210 0000\r\n");
+
+        self::assertSame(0, $this->module->getOutputStates());
+        self::assertSame(0, $this->module->getInputStates());
+    }
+
+    /** An MA-5100-2 stays silent on commands its firmware lacks. */
+    public function testUnansweredCommandThrows(): void
+    {
+        $this->transport->queue(self::GREETING);
+
+        $this->expectException(DeviceCommandException::class);
+        $this->module->getOutputCount();
     }
 
     public function testWaitsAfterClosingSoTheNextConnectionIsServed(): void

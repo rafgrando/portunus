@@ -22,17 +22,24 @@ final class IdentificationTest extends Comm5HardwareTestCase
 
     public function testChannelCounts(): void
     {
+        $this->requireCommand('OUTPUTCOUNT');
+        $this->requireCommand('INPUTCOUNT');
+
         self::assertContains($this->module->getOutputCount(), self::CHANNEL_COUNTS);
         self::assertContains($this->module->getInputCount(), self::CHANNEL_COUNTS);
     }
 
     public function testFirmwareVersion(): void
     {
+        $this->requireCommand('FWVERSION');
+
         self::assertNotSame('', $this->module->getFirmwareVersion());
     }
 
     public function testMacAddress(): void
     {
+        $this->requireCommand('MACADDRESS');
+
         self::assertMatchesRegularExpression(
             '/^[0-9A-F]{2}([:-]?)(?:[0-9A-F]{2}\1){4}[0-9A-F]{2}$/i',
             $this->module->getMacAddress()
@@ -41,11 +48,15 @@ final class IdentificationTest extends Comm5HardwareTestCase
 
     public function testHostname(): void
     {
+        $this->requireCommand('HOSTNAME');
+
         self::assertNotSame('', $this->module->getHostname());
     }
 
     public function testNonexistentOutputThrowsInvalidPinAndChangesNothing(): void
     {
+        $this->requireCommand('OUTPUTCOUNT');
+
         $count = $this->module->getOutputCount();
 
         if ($count >= 16) {
@@ -64,8 +75,18 @@ final class IdentificationTest extends Comm5HardwareTestCase
         self::assertSame($before, $this->module->getOutputStates());
     }
 
+    public function testInputStatesAreA16BitMask(): void
+    {
+        $states = $this->module->getInputStates();
+
+        self::assertGreaterThanOrEqual(0, $states);
+        self::assertLessThanOrEqual(0xFFFF, $states);
+    }
+
     public function testInputStatesFitTheInputCount(): void
     {
+        $this->requireCommand('INPUTCOUNT');
+
         $count = $this->module->getInputCount();
         $states = $this->module->getInputStates();
 

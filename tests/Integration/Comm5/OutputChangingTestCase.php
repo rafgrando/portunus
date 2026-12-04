@@ -27,11 +27,14 @@ abstract class OutputChangingTestCase extends Comm5HardwareTestCase
             self::markTestSkipped('PORTUNUS_COMM5_TEST_OUTPUTS is empty: no output may be actuated');
         }
 
-        $count = $this->module->getOutputCount();
+        // Without OUTPUTCOUNT, a nonexistent output is still rejected by the module (410).
+        if ($this->supports('OUTPUTCOUNT')) {
+            $count = $this->module->getOutputCount();
 
-        foreach ($this->outputs as $number) {
-            if ($number > $count) {
-                self::fail("PORTUNUS_COMM5_TEST_OUTPUTS lists output {$number}, but the module has {$count}");
+            foreach ($this->outputs as $number) {
+                if ($number > $count) {
+                    self::fail("PORTUNUS_COMM5_TEST_OUTPUTS lists output {$number}, but the module has {$count}");
+                }
             }
         }
 
