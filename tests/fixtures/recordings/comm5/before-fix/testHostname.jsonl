@@ -1,0 +1,3 @@
+{"t":0.003619,"op":"connect","hex":"","text":""}
+{"t":4.007672,"op":"read","hex":"","text":"","error":"Timed out waiting for device response"}
+{"t":4.007737,"op":"close","hex":"","text":""}

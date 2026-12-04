@@ -1,0 +1,5 @@
+{"t":0.001578,"op":"connect","hex":"","text":""}
+{"t":0.004028,"op":"read","hex":"3230302042656d2076696e646f20616f206d6f64756c6f20696f2e204469676974652068656c702070617261206f6274657220616a7564612e0d0a","text":"200 Bem vindo ao modulo io. Digite help para obter ajuda.\\r\\n"}
+{"t":0.004063,"op":"write","hex":"464f4f0d0a","text":"FOO\\r\\n"}
+{"t":3.006748,"op":"read","hex":"","text":"","error":"Timed out waiting for device response"}
+{"t":3.006814,"op":"close","hex":"","text":""}

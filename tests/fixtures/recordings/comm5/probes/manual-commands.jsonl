@@ -1,0 +1,23 @@
+{"t":0.001642,"op":"connect","hex":"","text":""}
+{"t":0.004158,"op":"read","hex":"3230302042656d2076696e646f20616f206d6f64756c6f20696f2e204469676974652068656c702070617261206f6274657220616a7564612e0d0a","text":"200 Bem vindo ao modulo io. Digite help para obter ajuda.\\r\\n"}
+{"t":0.004192,"op":"write","hex":"50494e470d0a","text":"PING\\r\\n"}
+{"t":0.009015,"op":"read","hex":"323130204f4b0d0a","text":"210 OK\\r\\n"}
+{"t":0.009038,"op":"write","hex":"4f5554505554530d0a","text":"OUTPUTS\\r\\n"}
+{"t":0.01442,"op":"read","hex":"32313120303030300d0a","text":"211 0000\\r\\n"}
+{"t":0.014451,"op":"write","hex":"51554552590d0a","text":"QUERY\\r\\n"}
+{"t":0.019251,"op":"read","hex":"32313020303030300d0a","text":"210 0000\\r\\n"}
+{"t":0.019275,"op":"write","hex":"4f5554505554434f554e540d0a","text":"OUTPUTCOUNT\\r\\n"}
+{"t":3.022646,"op":"read","hex":"","text":"","error":"Timed out waiting for device response"}
+{"t":3.022717,"op":"write","hex":"494e505554434f554e540d0a","text":"INPUTCOUNT\\r\\n"}
+{"t":6.026132,"op":"read","hex":"","text":"","error":"Timed out waiting for device response"}
+{"t":6.026201,"op":"write","hex":"465756455253494f4e0d0a","text":"FWVERSION\\r\\n"}
+{"t":9.02926,"op":"read","hex":"","text":"","error":"Timed out waiting for device response"}
+{"t":9.029322,"op":"write","hex":"484f53544e414d450d0a","text":"HOSTNAME\\r\\n"}
+{"t":12.03269,"op":"read","hex":"","text":"","error":"Timed out waiting for device response"}
+{"t":12.032762,"op":"write","hex":"4d4143414444524553530d0a","text":"MACADDRESS\\r\\n"}
+{"t":15.035835,"op":"read","hex":"","text":"","error":"Timed out waiting for device response"}
+{"t":15.035896,"op":"write","hex":"434f554e54455220380d0a","text":"COUNTER 8\\r\\n"}
+{"t":18.038952,"op":"read","hex":"","text":"","error":"Timed out waiting for device response"}
+{"t":18.03901,"op":"write","hex":"50494e470d0a","text":"PING\\r\\n"}
+{"t":18.043218,"op":"read","hex":"323130204f4b0d0a","text":"210 OK\\r\\n"}
+{"t":18.043257,"op":"close","hex":"","text":""}

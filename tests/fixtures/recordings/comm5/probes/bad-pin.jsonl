@@ -1,0 +1,11 @@
+{"t":0.001523,"op":"connect","hex":"","text":""}
+{"t":0.003994,"op":"read","hex":"3230302042656d2076696e646f20616f206d6f64756c6f20696f2e204469676974652068656c702070617261206f6274657220616a7564612e0d0a","text":"200 Bem vindo ao modulo io. Digite help para obter ajuda.\\r\\n"}
+{"t":0.004034,"op":"write","hex":"4f5554505554530d0a","text":"OUTPUTS\\r\\n"}
+{"t":0.009975,"op":"read","hex":"32313120303030300d0a","text":"211 0000\\r\\n"}
+{"t":0.009998,"op":"write","hex":"53455420390d0a","text":"SET 9\\r\\n"}
+{"t":0.014621,"op":"read","hex":"343130204261642070696e0d0a","text":"410 Bad pin\\r\\n"}
+{"t":0.014644,"op":"write","hex":"524553455420390d0a","text":"RESET 9\\r\\n"}
+{"t":0.019983,"op":"read","hex":"343130204261642070696e0d0a","text":"410 Bad pin\\r\\n"}
+{"t":0.020001,"op":"write","hex":"4f5554505554530d0a","text":"OUTPUTS\\r\\n"}
+{"t":0.025342,"op":"read","hex":"32313120303030300d0a","text":"211 0000\\r\\n"}
+{"t":0.025365,"op":"close","hex":"","text":""}
