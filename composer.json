@@ -31,6 +31,7 @@
         }
     },
     "scripts": {
-        "test": "phpunit"
+        "test": "phpunit --testsuite unit",
+        "test:hardware": "phpunit --testsuite hardware --display-skipped"
     }
 }

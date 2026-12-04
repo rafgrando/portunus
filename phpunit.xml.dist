@@ -4,10 +4,15 @@
          bootstrap="vendor/autoload.php"
          colors="true"
          failOnWarning="true"
-         failOnRisky="true">
+         failOnRisky="true"
+         defaultTestSuite="unit">
     <testsuites>
-        <testsuite name="Portunus">
+        <testsuite name="unit">
             <directory>tests</directory>
+            <exclude>tests/Integration</exclude>
+        </testsuite>
+        <testsuite name="hardware">
+            <directory>tests/Integration</directory>
         </testsuite>
     </testsuites>
     <source>
