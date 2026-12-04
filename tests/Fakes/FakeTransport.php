@@ -19,11 +19,32 @@ final class FakeTransport implements Transport
 
     public int $closeCount = 0;
 
+    /** @var list<string> connects, closes and written commands, in order */
+    public array $log = [];
+
     private string $buffer = '';
+
+    private string $dropTrigger = '';
+
+    private int $dropsLeft = 0;
+
+    private bool $dropped = false;
 
     public function queue(string $bytes): self
     {
         $this->buffer .= $bytes;
+
+        return $this;
+    }
+
+    /**
+     * Simulates the link dying: after $data is written, reads fail until the
+     * next connect(). Queued bytes are kept for that next connection.
+     */
+    public function dropAfterWriting(string $data, int $times = 1): self
+    {
+        $this->dropTrigger = $data;
+        $this->dropsLeft = $times;
 
         return $this;
     }
@@ -36,16 +57,25 @@ final class FakeTransport implements Transport
     public function connect(): void
     {
         $this->connectCount++;
+        $this->dropped = false;
+        $this->log[] = 'connect';
     }
 
     public function close(): void
     {
         $this->closeCount++;
+        $this->log[] = 'close';
     }
 
     public function write(string $data): void
     {
         $this->written[] = $data;
+        $this->log[] = trim($data);
+
+        if ($this->dropsLeft > 0 && $data === $this->dropTrigger) {
+            $this->dropsLeft--;
+            $this->dropped = true;
+        }
     }
 
     public function readUpTo(int $length): string
@@ -64,7 +94,7 @@ final class FakeTransport implements Transport
 
     public function readLine(): string
     {
-        if ($this->buffer === '') {
+        if ($this->dropped || $this->buffer === '') {
             throw new DeviceCommandException('Timed out waiting for device response');
         }
 

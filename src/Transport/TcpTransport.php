@@ -60,7 +60,7 @@ final class TcpTransport implements Transport
     public function readLine(): string
     {
         $connection = $this->requireConnection();
-        $line = fgets($connection);
+        $line = @fgets($connection); // failures are reported by the exception below
 
         if ($line === false) {
             $timedOut = stream_get_meta_data($connection)['timed_out'];
