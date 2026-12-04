@@ -2,6 +2,8 @@
     "name": "rafgrando/portunus",
     "description": "PHP library for physical access control",
     "type": "library",
+    "keywords": ["access-control", "physical-access-control", "relay", "comm5", "nice", "linear-hcs", "guarita", "iot"],
+    "homepage": "https://github.com/rafgrando/portunus",
     "license": "MIT",
     "autoload": {
         "psr-4": {
