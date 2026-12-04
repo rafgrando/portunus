@@ -1,5 +1,6 @@
 # Portunus 🗝️
 
+[![CI](https://github.com/rafgrando/portunus/actions/workflows/ci.yml/badge.svg)](https://github.com/rafgrando/portunus/actions/workflows/ci.yml)
 [![Latest Stable Version](https://poser.pugx.org/rafgrando/portunus/v/stable)](https://packagist.org/packages/rafgrando/portunus)
 [![License](https://poser.pugx.org/rafgrando/portunus/license)](https://packagist.org/packages/rafgrando/portunus)
 

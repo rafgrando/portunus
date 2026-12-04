@@ -13,6 +13,7 @@
 ### Added
 - Comm5: `pulse()` (blocking SET, wait, RESET), `isOn()`, inputs, `OUT`, `OUTPUTS`, `QUERY`, `PING`, `HOSTNAME`, `MACADDRESS`, `INPUTCOUNT`, `OUTPUTCOUNT`, `FWVERSION` and `COUNTER`.
 - PHPUnit suite and `FakeTransport`.
+- GitHub Actions workflow running the unit suite on PHP 8.1 to 8.4.
 - Comm5: `supportedCommands()`, `supportsCommand()` and `UnsupportedCommandException`; firmware-dependent commands check `help` first (`detectSupportedCommands` disables it).
 - Comm5: persistent connections with `session()` and `open()`/`close()`/`isOpen()`; the default stays one connection per command.
 - `RecordingTransport` and a Comm5 hardware test suite (`composer test:hardware`).
