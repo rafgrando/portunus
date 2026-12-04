@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.0.1] - 2026-12-04
+
+### Changed
+- Added Composer keywords and homepage.
+
 ## [2.0.0] - 2026-12-03
 
 ### Breaking changes
