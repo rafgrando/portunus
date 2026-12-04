@@ -19,7 +19,7 @@ that is not listed in `PORTUNUS_COMM5_TEST_OUTPUTS`.** List only outputs that ar
 
 ## Firmware differences
 
-Tests for commands that the module's `help` does not list are skipped. On the tested
+Tests for commands that the module's `help` does not list (`supportsCommand()`) are skipped. On the tested
 MA-5100-2 these are the identification commands, the channel counts and `COUNTER`, so the
 `410 Bad pin` test (which needs `OUTPUTCOUNT` to pick a nonexistent output safely) is skipped too.
 

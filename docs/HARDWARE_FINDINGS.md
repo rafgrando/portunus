@@ -1,5 +1,17 @@
 # Hardware findings: Comm5 MA-5100-2
 
+## Firmware
+
+The tested MA-5100 runs **firmware 1.30**. The version cannot be read over this protocol on
+that firmware (`FWVERSION` is missing). Its `help` lists these commands:
+
+`QUERY`, `OUT`, `OUTPUTS`, `RESET`, `SET`, `WAIT`, `PING`, `QUIT`
+
+`HOSTNAME`, `MACADDRESS`, `INPUTCOUNT`, `OUTPUTCOUNT`, `FWVERSION` and `COUNTER` are not listed
+and get no reply. The 2017 programming manual refers to firmware 1.80/1.81.
+
+## Setup
+
 Tested on one unit with 8 inputs and 8 relay outputs, loopback output 8 → input 8, no loads.
 Recordings are in [`tests/fixtures/recordings/comm5/`](../tests/fixtures/recordings/comm5/):
 the final suite run at the top level, the first (failing) run in `before-fix/`, and manual
@@ -77,7 +89,7 @@ reconnecting, and commands this firmware does not implement. No `SET` or `OUT` w
 | Assumption | Device | Action |
 |---|---|---|
 | The next connection can be opened right away | Not served | **Driver fixed**: `MaModule` waits 20 ms after each session |
-| Identification, channel count and `COUNTER` commands exist | No reply on this unit | Driver unchanged (other models or firmware may have them); methods throw `DeviceCommandException` after the timeout. Hardware tests skip them |
+| Identification, channel count and `COUNTER` commands exist | No reply on this unit | The driver checks `help` first and throws `UnsupportedCommandException`. Hardware tests skip them |
 | Greeting without final period (unit test constant) | Ends with `.` | Unit test updated |
 | `FakeTransport` "no data" message | Real transport reports a timeout | Fake updated |
 

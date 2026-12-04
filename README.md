@@ -97,7 +97,7 @@ use Rafgrando\Portunus\Exceptions\PortunusExceptionInterface;
 try {
     $gate->pulse();
 } catch (PortunusExceptionInterface $e) {
-    // DeviceConnectionException, DeviceCommandException (InvalidPinException),
+    // DeviceConnectionException, DeviceCommandException (InvalidPinException, UnsupportedCommandException),
     // AuthenticationException or InvalidArgumentException
 }
 ```
@@ -143,9 +143,35 @@ See [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) for protocol details that are u
   `pulse()`), other connections are refused with `DeviceConnectionException`.
 * Reconnecting immediately after a close leaves an MA-5100-2 silent, so `MaModule` waits 20 ms after
   each session (`reconnectDelayMs` constructor argument).
-* Firmware differs between models. The tested MA-5100-2 does not implement `HOSTNAME`, `MACADDRESS`,
-  `FWVERSION`, `INPUTCOUNT`, `OUTPUTCOUNT` or `COUNTER`: it sends no reply, and the matching methods
-  throw `DeviceCommandException` after the read timeout. See [docs/HARDWARE_FINDINGS.md](docs/HARDWARE_FINDINGS.md).
+* Firmware differs between models and versions. See below and
+  [docs/HARDWARE_FINDINGS.md](docs/HARDWARE_FINDINGS.md).
+
+### Firmware-dependent commands
+
+Identification and channel count commands, and `COUNTER`, depend on the firmware: the 2017
+programming manual refers to firmware 1.80/1.81, and a tested MA-5100 with firmware 1.30 has none
+of them. Such a module sends no reply to an unknown command.
+
+So before sending `HOSTNAME`, `MACADDRESS`, `INPUTCOUNT`, `OUTPUTCOUNT`, `FWVERSION` or `COUNTER`,
+`MaModule` reads the module's `help` (at most once per instance) and fails immediately if the
+command is not listed:
+
+```php
+use Rafgrando\Portunus\Exceptions\UnsupportedCommandException; // extends DeviceCommandException
+
+try {
+    echo $module->getFirmwareVersion();
+} catch (UnsupportedCommandException $e) {
+    echo $e->getMessage(); // names the command; check the module firmware version
+}
+
+$module->supportsCommand('COUNTER'); // bool
+$module->supportedCommands();        // ['QUERY', 'OUT', 'OUTPUTS', ...]
+```
+
+`SET`, `RESET`, `OUT`, `OUTPUTS`, `QUERY` and `PING` never read `help`. If a firmware implements a
+command without listing it, disable the check with
+`new MaModule($transport, detectSupportedCommands: false)`.
 
 ## Debugging: recording traffic
 
