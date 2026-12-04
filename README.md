@@ -137,6 +137,16 @@ See [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) for protocol details that are u
 
 `NOTIFY`, `WAIT` and `NOTIFYFILTER` are not supported.
 
+### Comm5 device behavior
+
+* The module serves **one TCP client at a time**. While a session is open (including a blocking
+  `pulse()`), other connections are refused with `DeviceConnectionException`.
+* Reconnecting immediately after a close leaves an MA-5100-2 silent, so `MaModule` waits 20 ms after
+  each session (`reconnectDelayMs` constructor argument).
+* Firmware differs between models. The tested MA-5100-2 does not implement `HOSTNAME`, `MACADDRESS`,
+  `FWVERSION`, `INPUTCOUNT`, `OUTPUTCOUNT` or `COUNTER`: it sends no reply, and the matching methods
+  throw `DeviceCommandException` after the read timeout. See [docs/HARDWARE_FINDINGS.md](docs/HARDWARE_FINDINGS.md).
+
 ## Debugging: recording traffic
 
 `RecordingTransport` wraps any transport and appends every operation to a JSON Lines file:

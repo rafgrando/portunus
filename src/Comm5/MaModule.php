@@ -16,6 +16,10 @@ use Rafgrando\Portunus\Transport\Transport;
  *
  * Each public command opens a session, reads the greeting, runs the command
  * and closes the connection. NOTIFY, WAIT and NOTIFYFILTER are not supported.
+ *
+ * The module serves a single TCP client at a time, and an MA-5100-2 stops
+ * answering when reconnected within about 1 ms of a close, so every session
+ * waits a short delay after closing.
  */
 class MaModule
 {
@@ -23,14 +27,20 @@ class MaModule
 
     /**
      * @param int $defaultPulseSeconds duration used by pulse() when none is given
+     * @param int $reconnectDelayMs    pause after closing a connection, so the next one is served
      */
     public function __construct(
         private readonly Transport $transport,
         private readonly int $defaultPulseSeconds = 1,
         ?Comm5Protocol $protocol = null,
+        private readonly int $reconnectDelayMs = 20,
     ) {
         if ($defaultPulseSeconds < 0) {
             throw new InvalidArgumentException('Default pulse duration cannot be negative');
+        }
+
+        if ($reconnectDelayMs < 0) {
+            throw new InvalidArgumentException('Reconnect delay cannot be negative');
         }
 
         $this->protocol = $protocol ?? new Comm5Protocol();
@@ -190,6 +200,7 @@ class MaModule
             return $callback();
         } finally {
             $this->transport->close();
+            usleep($this->reconnectDelayMs * 1000);
         }
     }
 

@@ -179,6 +179,17 @@ final class MaModuleTest extends TestCase
         $this->module->output(0);
     }
 
+    public function testWaitsAfterClosingSoTheNextConnectionIsServed(): void
+    {
+        $this->transport->queue(self::GREETING . "210 OK\r\n");
+        $module = new MaModule($this->transport, reconnectDelayMs: 50);
+
+        $start = hrtime(true);
+        $module->ping();
+
+        self::assertGreaterThanOrEqual(0.05, (hrtime(true) - $start) / 1e9);
+    }
+
     public function testUnrecognizedResponseThrows(): void
     {
         $this->transport->queue(self::GREETING . "garbage\r\n");
