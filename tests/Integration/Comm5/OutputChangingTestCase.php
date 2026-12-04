@@ -28,7 +28,7 @@ abstract class OutputChangingTestCase extends Comm5HardwareTestCase
         }
 
         // Without OUTPUTCOUNT, a nonexistent output is still rejected by the module (410).
-        if ($this->supports('OUTPUTCOUNT')) {
+        if ($this->module->supportsCommand('OUTPUTCOUNT')) {
             $count = $this->module->getOutputCount();
 
             foreach ($this->outputs as $number) {

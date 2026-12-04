@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Rafgrando\Portunus\Tests\Integration\Comm5;
 
 use PHPUnit\Framework\Attributes\Group;
+use Rafgrando\Portunus\Comm5\MaModule;
 use Rafgrando\Portunus\Exceptions\InvalidPinException;
+use Rafgrando\Portunus\Exceptions\UnsupportedCommandException;
 
 /** Tests that do not actuate any existing output. */
 #[Group('hardware')]
@@ -27,6 +29,25 @@ final class IdentificationTest extends Comm5HardwareTestCase
 
         self::assertContains($this->module->getOutputCount(), self::CHANNEL_COUNTS);
         self::assertContains($this->module->getInputCount(), self::CHANNEL_COUNTS);
+    }
+
+    public function testUnsupportedFirmwareVersionFailsFast(): void
+    {
+        if ($this->module->supportsCommand('FWVERSION')) {
+            self::markTestSkipped('This firmware implements FWVERSION');
+        }
+
+        $module = new MaModule($this->transport); // empty cache: the timing includes help
+        $start = hrtime(true);
+
+        try {
+            $module->getFirmwareVersion();
+            self::fail('Expected UnsupportedCommandException');
+        } catch (UnsupportedCommandException $e) {
+            self::assertSame('FWVERSION', $e->command);
+        }
+
+        self::assertLessThan(1.0, (hrtime(true) - $start) / 1e9);
     }
 
     public function testFirmwareVersion(): void
