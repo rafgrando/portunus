@@ -126,7 +126,8 @@ final class MaModuleTest extends TestCase
 
     public function testPulseAttemptsResetWhenSetFails(): void
     {
-        $this->transport->queue(self::GREETING . "500 Internal error\r\n210 OK\r\n");
+        // The failed connection is dropped, so RESET goes on a new one.
+        $this->transport->queue(self::GREETING . "500 Internal error\r\n" . self::GREETING . "210 OK\r\n");
 
         try {
             $this->module->output(3)->pulse(0);
@@ -135,7 +136,38 @@ final class MaModuleTest extends TestCase
             self::assertStringContainsString('500', $e->getMessage());
         }
 
-        self::assertSame(["SET 3\r\n", "RESET 3\r\n"], $this->transport->written);
+        self::assertSame(['connect', 'SET 3', 'close', 'connect', 'RESET 3', 'close'], $this->transport->log);
+        self::assertSame(0, $this->transport->remaining());
+    }
+
+    public function testPulseReconnectsToResetWhenTheLinkDiesAfterSet(): void
+    {
+        $this->transport->queue(self::GREETING . self::GREETING . "210 OK\r\n")->dropAfterWriting("SET 3\r\n");
+
+        try {
+            $this->module->output(3)->pulse(0);
+            self::fail('Expected DeviceCommandException');
+        } catch (DeviceCommandException) {
+        }
+
+        self::assertSame(['connect', 'SET 3', 'close', 'connect', 'RESET 3', 'close'], $this->transport->log);
+        self::assertSame(0, $this->transport->remaining(), 'RESET must have been acknowledged');
+    }
+
+    public function testPulseReconnectsToResetWhenTheLinkDiesAtReset(): void
+    {
+        $this->transport
+            ->queue(self::GREETING . "210 OK\r\n" . self::GREETING . "210 OK\r\n")
+            ->dropAfterWriting("RESET 3\r\n");
+
+        try {
+            $this->module->output(3)->pulse(0);
+            self::fail('Expected DeviceCommandException');
+        } catch (DeviceCommandException) {
+        }
+
+        self::assertSame(['connect', 'SET 3', 'RESET 3', 'close', 'connect', 'RESET 3', 'close'], $this->transport->log);
+        self::assertSame(0, $this->transport->remaining());
     }
 
     public function testPulseKeepsOriginalErrorWhenResetAlsoFails(): void

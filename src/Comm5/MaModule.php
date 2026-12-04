@@ -265,8 +265,8 @@ class MaModule
      * Pulses an output: SET, wait, RESET, on a single connection.
      *
      * The device has no native pulse command, so this call BLOCKS for the
-     * whole duration. RESET is always attempted once SET has been sent; with a
-     * persistent connection the driver reconnects to send it if necessary.
+     * whole duration. RESET is always attempted once SET has been sent; if the
+     * connection fails, the driver reconnects to send it.
      * A failed pulse is never repeated.
      *
      * @internal Use MaOutput::pulse().
@@ -306,14 +306,14 @@ class MaModule
         } catch (\Throwable $e) {
             $failure = $e;
 
-            if ($this->isPersistent() && !$e instanceof InvalidPinException) {
+            if (!$e instanceof InvalidPinException) {
                 $this->discard();
             }
 
             throw $e;
         } finally {
             try {
-                $this->isPersistent() ? $this->resetOnPersistentConnection($number) : $this->reset($number);
+                $this->resetAfterPulse($number);
             } catch (PortunusExceptionInterface $e) {
                 // Do not mask the original failure with the cleanup failure.
                 if ($failure === null) {
@@ -330,11 +330,11 @@ class MaModule
     }
 
     /**
-     * RESET after a pulse on a persistent connection. If the connection is gone
-     * or fails, reconnects once to switch the relay off, then reports the first
-     * RESET failure.
+     * RESET at the end of a pulse. If the connection is gone or fails,
+     * reconnects once to switch the relay off, then reports the first RESET
+     * failure.
      */
-    private function resetOnPersistentConnection(int $number): void
+    private function resetAfterPulse(int $number): void
     {
         $failure = null;
 

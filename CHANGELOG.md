@@ -20,6 +20,7 @@
 - `UPGRADE.md` and `docs/KNOWN_ISSUES.md`.
 
 ### Fixed
+- Comm5: if the connection fails during `pulse()`, reconnect to send `RESET`, in every connection mode.
 - Comm5: wait 20 ms after each session; an MA-5100-2 stops answering when reconnected immediately.
 - Comm5: success codes are now `200`, `210`, `211`, `220` (`400` removed).
 - Guarita: `enableRemoteMode()` can now target all receivers.

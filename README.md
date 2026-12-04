@@ -74,7 +74,10 @@ $module->input(4)->isActive(); // QUERY, bit 4
 
 > **`pulse()` blocks.** Comm5 modules have no native pulse command. The driver sends `SET`, sleeps
 > for the requested time with `usleep()`, then sends `RESET`, all on one connection. Your script is
-> blocked for the whole duration. `RESET` is always attempted once `SET` was sent.
+> blocked for the whole duration. `RESET` is always attempted once `SET` was sent. In every
+> connection mode, if the connection fails during a pulse, the driver reconnects, tries `RESET` and
+> throws the original exception. The pulse is not repeated, and the relay can stay on if the module
+> cannot be reached.
 
 ### Manufacturer-independent code
 
@@ -193,8 +196,7 @@ try {
   no reply. If the second attempt fails, the exception propagates and `isOpen()` becomes `false`.
   A failing call can therefore take two timeouts.
 * `COUNTER` is never repeated, because reading resets the counter.
-* `pulse()` is never repeated. If the connection fails during a pulse, the driver reconnects, tries
-  `RESET` and throws the original exception. The relay can stay on if the module cannot be reached.
+* `pulse()` is never repeated (it still reconnects to send `RESET`, as in the default mode).
 * Any other unexpected reply drops the socket without a retry; the next command reconnects.
   `isOpen()` stays `true`.
 
