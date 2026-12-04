@@ -1,0 +1,14 @@
+{"t":0.001536,"op":"connect","hex":"","text":""}
+{"t":0.004326,"op":"read","hex":"3230302042656d2076696e646f20616f206d6f64756c6f20696f2e204469676974652068656c702070617261206f6274657220616a7564612e0d0a","text":"200 Bem vindo ao modulo io. Digite help para obter ajuda.\\r\\n"}
+{"t":0.004359,"op":"write","hex":"68656c700d0a","text":"help\\r\\n"}
+{"t":0.011044,"op":"read","hex":"343030204c697374206f6620636f6d6d616e647320666f6c6c6f77730d0a","text":"400 List of commands follows\\r\\n"}
+{"t":0.012204,"op":"read","hex":"7175657279095175657279206469676974616c20696e707574207374617475730d0a","text":"query\\tQuery digital input status\\r\\n"}
+{"t":0.012219,"op":"read","hex":"6f7574202309536574206f75747075742070696e73206163636f7264696e6720746f2070726f7669646564206269746d61736b0d0a","text":"out #\\tSet output pins according to provided bitmask\\r\\n"}
+{"t":0.012227,"op":"read","hex":"6f757470757473095175657279206469676974616c206f7574707574207374617475730d0a","text":"outputs\\tQuery digital output status\\r\\n"}
+{"t":0.012233,"op":"read","hex":"7265736574202309536574206f757470757420626974206c6f770d0a","text":"reset #\\tSet output bit low\\r\\n"}
+{"t":0.012239,"op":"read","hex":"736574202309536574206f75747075742062697420686967680d0a","text":"set #\\tSet output bit high\\r\\n"}
+{"t":0.012244,"op":"read","hex":"7761697409576169747320666f72206469676974616c20692f6f206368616e67650d0a","text":"wait\\tWaits for digital i/o change\\r\\n"}
+{"t":0.01225,"op":"read","hex":"70696e67094e4f502e2044657369676e656420746f206b6565702074637020636f6e6e656374696f6e20616c6976650d0a","text":"ping\\tNOP. Designed to keep tcp connection alive\\r\\n"}
+{"t":0.012256,"op":"read","hex":"7175697409436c6f73657320636f6e6e656374696f6e20616e6420656e64732073657373696f6e0d0a","text":"quit\\tCloses connection and ends session\\r\\n"}
+{"t":0.012261,"op":"read","hex":"2e0d0a","text":".\\r\\n"}
+{"t":0.01228,"op":"close","hex":"","text":""}

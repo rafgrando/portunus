@@ -1,0 +1,78 @@
+{"t":0.00141,"op":"connect","hex":"","text":""}
+{"t":0.003913,"op":"read","hex":"3230302042656d2076696e646f20616f206d6f64756c6f20696f2e204469676974652068656c702070617261206f6274657220616a7564612e0d0a","text":"200 Bem vindo ao modulo io. Digite help para obter ajuda.\\r\\n"}
+{"t":0.00394,"op":"write","hex":"68656c700d0a","text":"help\\r\\n"}
+{"t":0.010198,"op":"read","hex":"343030204c697374206f6620636f6d6d616e647320666f6c6c6f77730d0a","text":"400 List of commands follows\\r\\n"}
+{"t":0.010227,"op":"read","hex":"7175657279095175657279206469676974616c20696e707574207374617475730d0a","text":"query\\tQuery digital input status\\r\\n"}
+{"t":0.010238,"op":"read","hex":"6f7574202309536574206f75747075742070696e73206163636f7264696e6720746f2070726f7669646564206269746d61736b0d0a","text":"out #\\tSet output pins according to provided bitmask\\r\\n"}
+{"t":0.010245,"op":"read","hex":"6f757470757473095175657279206469676974616c206f7574707574207374617475730d0a","text":"outputs\\tQuery digital output status\\r\\n"}
+{"t":0.010252,"op":"read","hex":"7265736574202309536574206f757470757420626974206c6f770d0a","text":"reset #\\tSet output bit low\\r\\n"}
+{"t":0.01026,"op":"read","hex":"736574202309536574206f75747075742062697420686967680d0a","text":"set #\\tSet output bit high\\r\\n"}
+{"t":0.010267,"op":"read","hex":"7761697409576169747320666f72206469676974616c20692f6f206368616e67650d0a","text":"wait\\tWaits for digital i/o change\\r\\n"}
+{"t":0.010274,"op":"read","hex":"70696e67094e4f502e2044657369676e656420746f206b6565702074637020636f6e6e656374696f6e20616c6976650d0a","text":"ping\\tNOP. Designed to keep tcp connection alive\\r\\n"}
+{"t":0.01028,"op":"read","hex":"7175697409436c6f73657320636f6e6e656374696f6e20616e6420656e64732073657373696f6e0d0a","text":"quit\\tCloses connection and ends session\\r\\n"}
+{"t":0.010287,"op":"read","hex":"2e0d0a","text":".\\r\\n"}
+{"t":0.010306,"op":"close","hex":"","text":""}
+{"t":0.001494,"op":"connect","hex":"","text":""}
+{"t":0.004015,"op":"read","hex":"3230302042656d2076696e646f20616f206d6f64756c6f20696f2e204469676974652068656c702070617261206f6274657220616a7564612e0d0a","text":"200 Bem vindo ao modulo io. Digite help para obter ajuda.\\r\\n"}
+{"t":0.004037,"op":"write","hex":"4f5554505554530d0a","text":"OUTPUTS\\r\\n"}
+{"t":0.009986,"op":"read","hex":"32313120303030300d0a","text":"211 0000\\r\\n"}
+{"t":0.010016,"op":"close","hex":"","text":""}
+{"t":0.001418,"op":"connect","hex":"","text":""}
+{"t":0.003888,"op":"read","hex":"3230302042656d2076696e646f20616f206d6f64756c6f20696f2e204469676974652068656c702070617261206f6274657220616a7564612e0d0a","text":"200 Bem vindo ao modulo io. Digite help para obter ajuda.\\r\\n"}
+{"t":0.00391,"op":"write","hex":"68656c700d0a","text":"help\\r\\n"}
+{"t":0.01009,"op":"read","hex":"343030204c697374206f6620636f6d6d616e647320666f6c6c6f77730d0a","text":"400 List of commands follows\\r\\n"}
+{"t":0.010117,"op":"read","hex":"7175657279095175657279206469676974616c20696e707574207374617475730d0a","text":"query\\tQuery digital input status\\r\\n"}
+{"t":0.010126,"op":"read","hex":"6f7574202309536574206f75747075742070696e73206163636f7264696e6720746f2070726f7669646564206269746d61736b0d0a","text":"out #\\tSet output pins according to provided bitmask\\r\\n"}
+{"t":0.010134,"op":"read","hex":"6f757470757473095175657279206469676974616c206f7574707574207374617475730d0a","text":"outputs\\tQuery digital output status\\r\\n"}
+{"t":0.010141,"op":"read","hex":"7265736574202309536574206f757470757420626974206c6f770d0a","text":"reset #\\tSet output bit low\\r\\n"}
+{"t":0.010148,"op":"read","hex":"736574202309536574206f75747075742062697420686967680d0a","text":"set #\\tSet output bit high\\r\\n"}
+{"t":0.010155,"op":"read","hex":"7761697409576169747320666f72206469676974616c20692f6f206368616e67650d0a","text":"wait\\tWaits for digital i/o change\\r\\n"}
+{"t":0.010162,"op":"read","hex":"70696e67094e4f502e2044657369676e656420746f206b6565702074637020636f6e6e656374696f6e20616c6976650d0a","text":"ping\\tNOP. Designed to keep tcp connection alive\\r\\n"}
+{"t":0.010168,"op":"read","hex":"7175697409436c6f73657320636f6e6e656374696f6e20616e6420656e64732073657373696f6e0d0a","text":"quit\\tCloses connection and ends session\\r\\n"}
+{"t":0.010184,"op":"read","hex":"2e0d0a","text":".\\r\\n"}
+{"t":0.010208,"op":"close","hex":"","text":""}
+{"t":0.001442,"op":"connect","hex":"","text":""}
+{"t":0.003968,"op":"read","hex":"3230302042656d2076696e646f20616f206d6f64756c6f20696f2e204469676974652068656c702070617261206f6274657220616a7564612e0d0a","text":"200 Bem vindo ao modulo io. Digite help para obter ajuda.\\r\\n"}
+{"t":0.003997,"op":"write","hex":"524553455420310d0a","text":"RESET 1\\r\\n"}
+{"t":0.009764,"op":"read","hex":"323130204f4b0d0a","text":"210 OK\\r\\n"}
+{"t":0.009798,"op":"close","hex":"","text":""}
+{"t":0.001379,"op":"connect","hex":"","text":""}
+{"t":0.003855,"op":"read","hex":"3230302042656d2076696e646f20616f206d6f64756c6f20696f2e204469676974652068656c702070617261206f6274657220616a7564612e0d0a","text":"200 Bem vindo ao modulo io. Digite help para obter ajuda.\\r\\n"}
+{"t":0.003877,"op":"write","hex":"524553455420320d0a","text":"RESET 2\\r\\n"}
+{"t":0.009628,"op":"read","hex":"323130204f4b0d0a","text":"210 OK\\r\\n"}
+{"t":0.009661,"op":"close","hex":"","text":""}
+{"t":0.001415,"op":"connect","hex":"","text":""}
+{"t":0.003929,"op":"read","hex":"3230302042656d2076696e646f20616f206d6f64756c6f20696f2e204469676974652068656c702070617261206f6274657220616a7564612e0d0a","text":"200 Bem vindo ao modulo io. Digite help para obter ajuda.\\r\\n"}
+{"t":0.003957,"op":"write","hex":"524553455420330d0a","text":"RESET 3\\r\\n"}
+{"t":0.009751,"op":"read","hex":"323130204f4b0d0a","text":"210 OK\\r\\n"}
+{"t":0.00978,"op":"close","hex":"","text":""}
+{"t":0.001373,"op":"connect","hex":"","text":""}
+{"t":0.003856,"op":"read","hex":"3230302042656d2076696e646f20616f206d6f64756c6f20696f2e204469676974652068656c702070617261206f6274657220616a7564612e0d0a","text":"200 Bem vindo ao modulo io. Digite help para obter ajuda.\\r\\n"}
+{"t":0.003881,"op":"write","hex":"524553455420340d0a","text":"RESET 4\\r\\n"}
+{"t":0.009643,"op":"read","hex":"323130204f4b0d0a","text":"210 OK\\r\\n"}
+{"t":0.009675,"op":"close","hex":"","text":""}
+{"t":0.001458,"op":"connect","hex":"","text":""}
+{"t":0.003979,"op":"read","hex":"3230302042656d2076696e646f20616f206d6f64756c6f20696f2e204469676974652068656c702070617261206f6274657220616a7564612e0d0a","text":"200 Bem vindo ao modulo io. Digite help para obter ajuda.\\r\\n"}
+{"t":0.004008,"op":"write","hex":"524553455420350d0a","text":"RESET 5\\r\\n"}
+{"t":0.009792,"op":"read","hex":"323130204f4b0d0a","text":"210 OK\\r\\n"}
+{"t":0.009823,"op":"close","hex":"","text":""}
+{"t":0.001414,"op":"connect","hex":"","text":""}
+{"t":0.003914,"op":"read","hex":"3230302042656d2076696e646f20616f206d6f64756c6f20696f2e204469676974652068656c702070617261206f6274657220616a7564612e0d0a","text":"200 Bem vindo ao modulo io. Digite help para obter ajuda.\\r\\n"}
+{"t":0.003937,"op":"write","hex":"524553455420360d0a","text":"RESET 6\\r\\n"}
+{"t":0.009703,"op":"read","hex":"323130204f4b0d0a","text":"210 OK\\r\\n"}
+{"t":0.009734,"op":"close","hex":"","text":""}
+{"t":0.001475,"op":"connect","hex":"","text":""}
+{"t":0.003983,"op":"read","hex":"3230302042656d2076696e646f20616f206d6f64756c6f20696f2e204469676974652068656c702070617261206f6274657220616a7564612e0d0a","text":"200 Bem vindo ao modulo io. Digite help para obter ajuda.\\r\\n"}
+{"t":0.004009,"op":"write","hex":"524553455420370d0a","text":"RESET 7\\r\\n"}
+{"t":0.00981,"op":"read","hex":"323130204f4b0d0a","text":"210 OK\\r\\n"}
+{"t":0.009846,"op":"close","hex":"","text":""}
+{"t":0.001494,"op":"connect","hex":"","text":""}
+{"t":0.003981,"op":"read","hex":"3230302042656d2076696e646f20616f206d6f64756c6f20696f2e204469676974652068656c702070617261206f6274657220616a7564612e0d0a","text":"200 Bem vindo ao modulo io. Digite help para obter ajuda.\\r\\n"}
+{"t":0.004017,"op":"write","hex":"524553455420380d0a","text":"RESET 8\\r\\n"}
+{"t":0.009756,"op":"read","hex":"323130204f4b0d0a","text":"210 OK\\r\\n"}
+{"t":0.009792,"op":"close","hex":"","text":""}
+{"t":0.001412,"op":"connect","hex":"","text":""}
+{"t":0.003931,"op":"read","hex":"3230302042656d2076696e646f20616f206d6f64756c6f20696f2e204469676974652068656c702070617261206f6274657220616a7564612e0d0a","text":"200 Bem vindo ao modulo io. Digite help para obter ajuda.\\r\\n"}
+{"t":0.003973,"op":"write","hex":"4f5554505554530d0a","text":"OUTPUTS\\r\\n"}
+{"t":0.009893,"op":"read","hex":"32313120303030300d0a","text":"211 0000\\r\\n"}
+{"t":0.009929,"op":"close","hex":"","text":""}

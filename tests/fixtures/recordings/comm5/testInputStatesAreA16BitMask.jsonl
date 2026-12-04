@@ -1,0 +1,5 @@
+{"t":0.001578,"op":"connect","hex":"","text":""}
+{"t":0.004052,"op":"read","hex":"3230302042656d2076696e646f20616f206d6f64756c6f20696f2e204469676974652068656c702070617261206f6274657220616a7564612e0d0a","text":"200 Bem vindo ao modulo io. Digite help para obter ajuda.\\r\\n"}
+{"t":0.004076,"op":"write","hex":"51554552590d0a","text":"QUERY\\r\\n"}
+{"t":0.009399,"op":"read","hex":"32313020303030300d0a","text":"210 0000\\r\\n"}
+{"t":0.009439,"op":"close","hex":"","text":""}
